@@ -87,6 +87,7 @@ const ics = () => {
     ev('UID:3', `DTSTART:${at(1, 14)}`, `DTEND:${at(1, 16)}`, 'SUMMARY:🎯 Schnitt Ausbildungsfilm mit sehr langem Titel zum Testen'),
     ev('UID:4', `DTSTART;VALUE=DATE:${day(2)}`, `DTEND;VALUE=DATE:${day(5)}`, 'SUMMARY:Familie'),
     ev('UID:5', `DTSTART:${at(2, 11)}`, `DTEND:${at(2, 12)}`, 'SUMMARY:Angebot fertig machen'),
+    ev('UID:7', `DTSTART:${at(8, 9)}`, `DTEND:${at(8, 16)}`, 'SUMMARY:🎬 Drehtag Hagedorn Anlagenbau'),
     ev('UID:6', `DTSTART:${at(3, 18)}`, `DTEND:${at(3, 19)}`, 'SUMMARY:Training'),
     'END:VCALENDAR'].join('\r\n');
 };

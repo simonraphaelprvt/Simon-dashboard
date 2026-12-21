@@ -3,7 +3,7 @@ import { $, html, raw, today, toDate, MONTHS, MONTHS_LONG, euro, kilo, iso } fro
 import { icon } from './draw.js';
 import { S, status, openDeals, saveDeal, removeDeal, saveSettings, dealMonths, monthKey, cashIn, signedIn, won, volume } from './data.js';
 import { morph, num } from './motion.js';
-import { calendarView, calReset } from './privat.js';
+import { calendarView, calReset, calDay } from './privat.js';
 
 const dlg = $('#sheet');
 export const sheetOpen = () => dlg.open;
@@ -27,7 +27,7 @@ export function closeSheet() {
 dlg.addEventListener('click', e => { if (e.target === dlg) closeSheet(); });
 dlg.addEventListener('cancel', e => { e.preventDefault(); closeSheet(); });
 
-export function openCalendar() { calReset(); open('month', html`<button type="button" class="round x" data-act="dismiss" aria-label="Schließen">${icon('close')}</button><div class="calsheet">${calendarView()}</div>`); }
+export function openCalendar({ date } = {}) { if (date) calDay(date); else calReset(); open('month', html`<button type="button" class="round x" data-act="dismiss" aria-label="Schließen">${icon('close')}</button><div class="calsheet">${calendarView()}</div>`); }
 
 // ── Abschluss eintragen ──────────────────────────────────────
 let C = null;
@@ -151,10 +151,10 @@ export function openFinance() {
   const open_ = F.open.reduce((s, i) => s + i.balance, 0);
   open('fin', html`<div class="fi"><h2>Geldeingang</h2><button type="button" class="round x" data-act="dismiss" aria-label="Schließen">${icon('close')}</button>
 <p class="lead"><b>${euro(cashIn(yr))}</b> sind ${yr} eingegangen. ${F.daysToPay != null ? `Kunden zahlen im Schnitt nach ${F.daysToPay} Tagen.` : ''}<button type="button" class="link" data-act="goals">Ziele ändern</button><button type="button" class="link" data-act="status">Verbindungen</button></p>
-<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Eingegangen und berechnet, letzte 12 Monate">${v.map((x, i) => html`${raw(`<rect x="${i * bw + 8}" y="${y(x.b)}" width="${bw - 24}" height="${H - 24 - y(x.b)}" rx="4" fill="#D1D1D6"/><rect x="${i * bw + 14}" y="${y(x.c)}" width="${bw - 24}" height="${H - 24 - y(x.c)}" rx="4" fill="#34C759"/>`)}${x.c ? html`<text x="${i * bw + bw / 2}" y="${y(x.c) - 6}" text-anchor="middle">${kilo(x.c)}</text>` : ''}<text class="ax" x="${i * bw + bw / 2}" y="${H - 6}" text-anchor="middle">${MONTHS[x.m.getMonth()]}</text>`)}<path d="M0 ${H - 24}H${W}" stroke="#D1D1D6"/></svg>
+<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Eingegangen und berechnet, letzte 12 Monate">${v.map((x, i) => html`${raw(`<rect x="${i * bw + 8}" y="${y(x.b)}" width="${bw - 24}" height="${H - 24 - y(x.b)}" rx="4" class="r2"/><rect x="${i * bw + 14}" y="${y(x.c)}" width="${bw - 24}" height="${H - 24 - y(x.c)}" rx="4" class="r1"/>`)}${x.c ? html`<text x="${i * bw + bw / 2}" y="${y(x.c) - 6}" text-anchor="middle">${kilo(x.c)}</text>` : ''}<text class="ax" x="${i * bw + bw / 2}" y="${H - 6}" text-anchor="middle">${MONTHS[x.m.getMonth()]}</text>`)}<path d="M0 ${H - 24}H${W}" class="axis"/></svg>
 <p class="key"><i class="k1"></i>eingegangen <i class="k2"></i>in Rechnung gestellt</p>
 <div class="cols"><div><h3>Offene Rechnungen${open_ ? `: ${euro(open_)}` : ''}</h3>${F.open.length ? F.open.map(i => html`<p class="row"><span>${i.customer}</span><b class="${i.late ? 'late' : ''}">${euro(i.balance)}${i.due ? ` bis ${toDate(i.due).getDate()}. ${MONTHS[toDate(i.due).getMonth()]}` : ''}</b></p>`) : html`<p class="empty">Alles bezahlt.</p>`}</div>
-<div><h3>Abschlüsse ${yr}: ${euro(closed.reduce((s, d) => s + volume(d), 0))}</h3>${closed.length ? closed.slice(0, 5).map(d => html`<p class="row"><span>${d.name}</span><b>${euro(volume(d))}</b></p>`) : html`<p class="empty">Noch keiner eingetragen.</p>`}</div>
+<div><h3>Abschlüsse ${yr}: ${euro(closed.reduce((s, d) => s + volume(d), 0))}</h3>${closed.length ? closed.slice(0, 5).map(d => html`<button class="row" data-act="deal" data-id="${d.id}"><span>${d.name}</span><b>${euro(volume(d))}</b></button>`) : html`<p class="empty">Noch keiner eingetragen.</p>`}</div>
 <div><h3>Kunden ${yr}</h3>${top.map(([n, a]) => html`<p class="row share" style="--p:${(a / top[0][1] * 100).toFixed(0)}%"><span>${n}</span><b>${euro(a)}</b></p>`)}</div></div></div>`);
 }
 

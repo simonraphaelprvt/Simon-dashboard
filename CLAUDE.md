@@ -13,7 +13,7 @@ Ohne Build-Schritt und ohne Abhängigkeiten: ES-Module im Browser, CommonJS-Funk
 | `index.html` | Gerüst |
 | `app/main.js` | Kopfzeile, Bedienung, Anmeldung, automatischer Wechsel, Laufbetrieb |
 | `app/data.js` | Zustand, API, Warteschlange für Offline, Übernahme alter iPad-Daten |
-| `app/business.js` | Umsatz mit Jahresplan, Calls, Deals, Als Nächstes |
+| `app/business.js` | Umsatzkurve (Eingang, Abschlüsse, Ziel), Monat, Calls, Deals, Kundenanteile, Jahresplan, Als Nächstes |
 | `app/privat.js` | Gewohnheiten, Italienisch, Lebenswochen, Monatskalender (12 Monate voraus, auch als Blatt auf Business) |
 | `app/sheets.js` | Abschluss, Deal, Geldeingang, Verbindungen |
 | `app/motion.js` | `morph()` gleicht das DOM ab, statt es zu ersetzen, damit Übergänge laufen; `num()` für Ziffernwechsel |
@@ -32,7 +32,7 @@ Ausnahme: `POST /api/todos` geht auch mit Header `x-api-key`. **Siri-Kurzbefehle
 - `Cockpit Einstellungen`: PIN, Ziele, Kalender-Link. `Privat` ist ein gepacktes Feld, nicht von Hand ändern.
 - `Dashboard Todos`.
 
-Ziele und Kalender-Link lassen sich auch im Dashboard eintragen (Umsatzleiste → Ziele ändern, Verbindungen → Google Kalender).
+Ziele und Kalender-Link lassen sich auch im Dashboard eintragen (Zielfeld unter dem Monat; Umsatzzahlen antippen → Verbindungen → Google Kalender).
 Das Dashboard hängt am älteren Workspace „Notion von Simon Raphael“. Pipeline und LinkedIn CRM liegen im neueren „Workspace von Simon Raphael“, dort hat die Integration keinen Zugriff.
 
 Vorschau-Deployments nutzen eigene Datenbanken mit dem Zusatz „(Vorschau)“.
@@ -43,9 +43,10 @@ Env in Vercel: `NOTION_TOKEN`, `ZOHO_CLIENT_ID`, `ZOHO_CLIENT_SECRET`; empfohlen
 `node dev/server.mjs` startet http://localhost:4790 mit erfundenen Daten, PIN 12345678. `DEV_EMPTY=1` zeigt den leeren Zustand. `node dev/test-ics.cjs` prüft den Kalenderleser.
 
 ## Gestaltung
-Apple-Stil: Systemschrift, helle Karten auf weichem Farbverlauf, Glas nur für Bedienelemente, Systemfarben, Ringe und runde Balken. Kein Comic, keine Emojis als Icons, keine sinnlosen Anzeigen.
-Farben haben feste Bedeutung: Blau Retainer, Orange Projekt, Grün Geld, Pink Calls, Rot heute.
+**Business** folgt Simons Vorlage: schwarze Tafel, Karten `#141416` mit feiner Verlaufskante, Lila `#C4AEF2` und Gelb `#F3D776`, dünne große Zahlen, Schraffuren, Punktraster. Dicht, aber filigran. Jede Anzeige zeigt echte Daten.
+**Privat** ist „Warm Linen“: helles Beige mit Punkten, Terrakotta und Oliv, kursive Serifen (New York), vier Gewohnheitskarten oben, oranges Leuchten nach innen, wenn abgehakt. Wochen links vom Kalender.
+Nicht: weiße Standardkarten auf blauem Verlauf (als „zu simpel“ abgelehnt), Comic, Emojis als Icons, sinnlose Anzeigen.
+Farben auf Business: Lila Hauptwert und Retainer, Gelb Vergleich und Projekt, Grün gut, Rosa überfällig. Schraffiert heißt offen oder geplant.
 **Der Schalter Business/Privat bleibt immer an derselben Stelle:** `top 20, right 184, 132 × 96`, auf beiden Seiten gleich, nichts darf ihn überlappen.
-Wenig auf dem Bildschirm: Details gehören in Blätter, nicht auf die Karten.
-Bewegung nur über die Federn `--smooth`, `--snappy`, `--bouncy` in `app/style.css` (Kurven wie in SwiftUI). Listen mit `data-key` versehen, sonst springt der Übergang.
+Bewegung nur über die Federn `--smooth`, `--snappy`, `--bouncy` in `app/style.css`. Listen mit `data-key` versehen, sonst springt der Übergang.
 Nach jeder Änderung bei 1180 × 820 und 1180 × 750 ansehen.

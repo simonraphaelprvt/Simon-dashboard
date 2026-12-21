@@ -22,7 +22,7 @@ function slides() {
     say: ev.length ? `Im Kalender: ${ev.slice(0, 5).map(e => `${e.allDay ? '' : `um ${clockTime(e.start)} Uhr `}${cleanTitle(e.title)}`).join(', ')}.` : `Heute steht nichts im Kalender. ${nextEv ? `Als Nächstes kommt ${cleanTitle(nextEv.title)}, ${relDay(nextEv.start)}.` : ''}` });
   if (st?.dialsPerWeek) {
     const wk = weekSum(), left = Math.max(0, st.dialsPerWeek - wk.dials);
-    out.push({ art: rings([{ value: wk.dials, goal: st.dialsPerWeek, from: '#FF5E7E', to: '#FA114F' }, { value: wk.qualis, goal: Math.max(1, Math.round(st.dialsPerWeek / (st.dialsPerQuali || 30))), from: '#5EE0FF', to: '#00A5D6' }], 280, `${wk.dials} von ${st.dialsPerWeek}`, 30), title: left ? `Noch ${left} Wählversuche diese Woche` : 'Wochenziel bei den Calls geschafft', lines: [`${wk.talks} Gespräche, ${wk.qualis} Quali-Calls`],
+    out.push({ art: rings([{ value: wk.dials, goal: st.dialsPerWeek, from: '#D9CAFA', to: '#C4AEF2' }, { value: wk.qualis, goal: Math.max(1, Math.round(st.dialsPerWeek / (st.dialsPerQuali || 30))), from: '#F8E5A0', to: '#F3D776' }], 280, `${wk.dials} von ${st.dialsPerWeek}`, 30), title: left ? `Noch ${left} Wählversuche diese Woche` : 'Wochenziel bei den Calls geschafft', lines: [`${wk.talks} Gespräche, ${wk.qualis} Quali-Calls`],
       say: left ? `Diese Woche hast du ${wk.dials} von ${st.dialsPerWeek} Wählversuchen. Es fehlen noch ${left}.` : `Du hast dein Wochenziel mit ${wk.dials} Wählversuchen geschafft.` });
   }
   const due = openDeals().filter(d => d.due).slice(0, 5);
@@ -30,7 +30,7 @@ function slides() {
     say: `Bei den Deals: ${due.slice(0, 3).map(d => `${d.name}, ${d.next || d.phase}, ${relDay(toDate(d.due))}`).join('. ')}.` });
   if (st?.goal) {
     const s = signedIn(st.year), left = Math.max(0, st.goal - s);
-    out.push({ art: rings([{ value: s, goal: st.goal, from: '#7BE495', to: '#2DB84D' }], 280, `${Math.round(s / st.goal * 100)} Prozent vom Ziel`, 34), title: `${euro(s)} für ${st.year} unterschrieben`, lines: [left ? `Noch ${euro(left)} bis zum Ziel` : 'Ziel erreicht'],
+    out.push({ art: rings([{ value: s, goal: st.goal, from: '#D9CAFA', to: '#C4AEF2' }], 280, `${Math.round(s / st.goal * 100)} Prozent vom Ziel`, 34), title: `${euro(s)} für ${st.year} unterschrieben`, lines: [left ? `Noch ${euro(left)} bis zum Ziel` : 'Ziel erreicht'],
       say: `Für ${st.year} sind ${Math.round(s)} Euro unterschrieben. ${left ? `Bis zum Ziel fehlen noch ${Math.round(left)} Euro.` : 'Damit ist das Ziel erreicht.'}` });
   }
   const todos = S.todos.filter(t => t.status !== 'erledigt'), T = today();

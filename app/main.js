@@ -32,7 +32,7 @@ function show(name) {
   if (document.body.dataset.screen !== name) $('.thumb').animate({ scale: ['1 1', '1.22 .95', '1 1'] }, { duration: 380, easing: 'ease-in-out' });
   document.body.dataset.screen = name;
   $('#kelvin').setAttribute('aria-checked', String(name === 'privat'));
-  document.querySelector('meta[name=theme-color]').content = name === 'privat' ? '#FBF1E4' : '#E9F1FA';
+  document.querySelector('meta[name=theme-color]').content = name === 'privat' ? '#EADFCB' : '#050506';
   draw();
 }
 function draw() { next(); if (screen === 'business') B.businessAll(); else P.privatAll(); }
@@ -43,7 +43,7 @@ D.listen(what => {
   if (w === 'weather') return weather();
   next();
   if (screen === 'privat') { if (w === 'priv') { P.habits(); P.italian(); if (!$('#life canvas')) P.life(); } else if (w !== 'saved') P.privatAll(); return; }
-  if (w === 'calls') { B.calls(); B.year(); } else if (w === 'todos') B.day(); else if (w === 'deals') { B.year(); B.ruler(); B.deals(); B.day(); } else if (w === 'saved') B.calls(); else if (w !== 'priv') B.businessAll();
+  if (w === 'calls') B.calls(); else if (w === 'todos') B.day(); else if (w === 'saved') B.calls(); else if (w !== 'priv') B.businessAll();
 }, login);
 
 let toastTimer;
@@ -59,7 +59,7 @@ const acts = {
   goals: Sh.openGoals, close: d => Sh.openClose(d), deal: d => Sh.openDeal(d.id), finance: Sh.openFinance, status: Sh.openStatus, dismiss: Sh.closeSheet,
   drop: (d, el) => Sh.dropDeal(el),
   count: d => { D.count(d.kind); undo.push([today(), d.kind]); },
-  cal: Sh.openCalendar, calnav: d => P.calNav(Number(d.n)), calday: d => P.calDay(d.date),
+  tab: d => B.setTab(d.v), cal: Sh.openCalendar, calnav: d => P.calNav(Number(d.n)), calday: d => P.calDay(d.date),
   undo: () => { let l = undo.pop(); if (!l || l[0] !== today()) { const r = D.dayRow(today()); l = [today(), r.dials ? 'dials' : r.talks ? 'talks' : 'qualis']; } D.count(l[1], -1); },
   todo: d => D.toggleTodo(d.id).catch(e => toast(`Nicht gespeichert: ${e.message}`)),
   habit: d => D.setHabit(d.id, d.date, !(S.priv.habits?.[d.id] || []).includes(d.date)),
@@ -70,7 +70,7 @@ const acts = {
 for (const n of Object.keys(Sh.closeActions)) acts[n] = d => Sh.closeAct(n, d);
 document.addEventListener('click', e => {
   const el = e.target.closest('[data-act]');
-  if (el?.dataset.act === 'calday' && Date.now() - swiped < 300) return;
+  if ((el?.dataset.act === 'calday' || el?.dataset.act === 'cal' && el.dataset.date) && Date.now() - swiped < 300) return;
   if (el && !el.disabled) acts[el.dataset.act]?.({ ...el.dataset }, el);
 });
 document.addEventListener('submit', async e => {
@@ -90,6 +90,12 @@ document.addEventListener('submit', async e => {
 let swipe = null;
 addEventListener('pointerdown', e => { swipe = e.target.closest('.mgrid') ? [e.clientX, e.clientY] : null; });
 addEventListener('pointerup', e => { if (!swipe) return; const dx = e.clientX - swipe[0], dy = e.clientY - swipe[1]; swipe = null; if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.5) { swiped = Date.now(); P.calNav(dx < 0 ? 1 : -1); } });
+// Finger auf der Umsatzkurve bewegt den Marker
+let scrubbing = false;
+addEventListener('pointerdown', e => { scrubbing = Boolean(e.target.closest('#chart')); if (scrubbing) B.scrub(e); });
+addEventListener('pointermove', e => { if (scrubbing) B.scrub(e); });
+for (const n of ['pointerup', 'pointercancel']) addEventListener(n, () => { scrubbing = false; });
+P.onCalendar(() => B.month());
 addEventListener('touchstart', () => {}, { passive: true }); // schaltet :active auf dem iPad frei
 addEventListener('pointerdown', () => { lastTouch = Date.now(); document.body.classList.remove('dark'); });
 
@@ -145,7 +151,7 @@ async function awake() { try { if (!lock && document.visibilityState === 'visibl
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { awake(); clock(); load(); D.loadWeather(); } });
 document.addEventListener('pointerdown', awake);
 addEventListener('online', () => { D.flush(); load(); });
-let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { B.year(); draw(); }, 150); });
+let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { draw(); }, 150); });
 
 clock(); weather(); B.headerButtons(); show('business'); awake();
 load(); D.loadWeather(); checkVersion();

@@ -24,6 +24,7 @@ const P = {
   link: 'M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1',
   receipt: 'M6 3.5h12v17l-3-2-3 2-3-2-3 2ZM9 8h6M9 12h6',
   trash: 'M5 7h14M9.5 7V4.5h5V7M7 7l1 13h8l1-13', cloudOff: 'M7 18h10a4 4 0 0 0 1-7.8A6 6 0 0 0 7 9a4.5 4.5 0 0 0 0 9ZM4 4l16 16',
+  arrow: 'M7.5 16.5l9-9M9 7.5h7.5V15',
   briefcase: 'M3.5 8h17v11.5h-17ZM8.5 8V5h7v3M3.5 13h17', house: 'M4 11l8-7 8 7v9h-5.5v-6h-5v6H4Z',
 };
 export const icon = (name, size = 22) => html`<svg class="ico" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${P[name] || P.calendar}"/></svg>`;

@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Simons Dashboard</title>
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#E9F1FA">
+<meta name="theme-color" content="#050506">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Dashboard">
 <link rel="icon" href="/app/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/app/icon.png">
@@ -25,19 +25,17 @@
   <div class="weather" id="weather"></div>
 </header>
 <main class="screen" id="business">
-  <section class="plan" aria-label="Umsatz und Jahresplan">
-    <button class="ruler" id="ruler" data-act="finance"></button>
-    <div class="year" id="year"></div>
-  </section>
-  <section class="calls" id="calls" aria-label="Calls"></section>
-  <section class="deals" id="deals" aria-label="Offene Deals"></section>
-  <section class="day" id="day" aria-label="Termine und Aufgaben"></section>
+  <div class="card pair a1"><section id="revenue" aria-label="Umsatz"></section><section class="inset mcal" id="mcal" aria-label="Monat und Ziel"></section></div>
+  <section class="card a2" id="calls" aria-label="Calls"></section>
+  <section class="card a3" id="deals" aria-label="Offene Deals"></section>
+  <section class="card a4" id="clients" aria-label="Kundenanteile"></section>
+  <div class="card pair a5"><section id="year" aria-label="Jahresplan"></section><section class="inset" id="day" aria-label="Termine und Aufgaben"></section></div>
 </main>
 <main class="screen" id="privat">
-  <section class="habits" id="habits" aria-label="Gewohnheiten"></section>
-  <section class="italian" id="italian" aria-label="Italienisch"></section>
-  <section class="life" id="life" aria-label="Wochen meines Lebens"></section>
-  <section class="week" id="week" aria-label="Kalender"></section>
+  <div class="habits" id="habits"></div>
+  <section class="card" id="italian" aria-label="Italienisch"></section>
+  <section class="card" id="life" aria-label="Wochen meines Lebens"></section>
+  <section class="card" id="week" aria-label="Kalender"></section>
 </main>
 <dialog id="sheet"></dialog>
 <div class="briefing" id="briefing"></div>
