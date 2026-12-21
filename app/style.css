@@ -116,6 +116,7 @@ dialog.close, dialog.edit { margin-top: 26px; } dialog h2 { font-size: 24px; } .
 .night { position: fixed; inset: 0; z-index: 20; background: #000; opacity: 0; pointer-events: none; transition: opacity 1.2s; } .dark .night { opacity: .6; }
 .skeleton { display: grid; gap: 12px; padding: 18px; height: 100%; } .skeleton i { min-height: 22px; border-radius: 8px; background: var(--fill); animation: pulse 1.4s ease-in-out infinite alternate; } @keyframes pulse { to { opacity: .4; } }
 
+.ed.goals { grid-template-columns: repeat(4, minmax(0, 1fr)); } .cal { display: flex; gap: 10px; margin-top: 10px; max-width: 520px; } .fi .link { margin-left: 10px; } .hint b { display: block; font-size: 17px; font-weight: 600; color: var(--accent); } .hint.still { padding-top: 14px; text-align: left; }
 /* iPad in Safari mit Adressleiste */
 @media (min-width: 1001px) and (max-height: 800px) {
   .screen { inset: 126px 20px 12px; gap: 10px; } #business { grid-template-rows: minmax(0, 1fr) 84px 228px; } #privat { grid-template-rows: 276px minmax(0, 1fr); }
@@ -126,6 +127,6 @@ dialog.close, dialog.edit { margin-top: 26px; } dialog h2 { font-size: 24px; } .
 @media (max-width: 1000px) {
   body { position: static; overflow: auto; height: auto; min-height: 100%; } .top { position: relative; inset: 0; height: 330px; margin: 16px; } .kelvin { position: absolute; top: 0; right: 0; } .weather { top: 108px; } .clock b { font-size: 50px; } .next, [data-screen=privat] .next { left: 0; right: 0; top: 214px; } .close-btn { right: auto; left: 0; top: 128px; }
   .screen { position: static; margin: 16px; display: flex; flex-direction: column; } .year { height: 300px; min-width: 1000px; } .ruler { height: 96px; min-width: 1000px; } #business { overflow-x: auto; } .calls, .deals, .day { width: calc(100vw - 32px); } .calls { height: 270px; } .habits { overflow-x: auto; grid-template-rows: 36px repeat(4, 60px); } .hhead, .habit { min-width: 720px; } .life canvas { height: 300px; flex: none; } .heat { flex: none; }
-  .cl, .ed, .cols, .slide { grid-template-columns: minmax(0, 1fr); } .w2, .w3 { grid-column: 1; } .foot { flex-wrap: wrap; } .slide { inset: 80px 24px 110px; overflow: auto; gap: 12px; } .slide h1 { font-size: 32px; } .slide .art svg { max-width: 140px; max-height: 140px; }
+  .cl, .ed, .ed.goals, .cols, .slide { grid-template-columns: minmax(0, 1fr); } .w2, .w3 { grid-column: 1; } .foot { flex-wrap: wrap; } .slide { inset: 80px 24px 110px; overflow: auto; gap: 12px; } .slide h1 { font-size: 32px; } .slide .art svg { max-width: 140px; max-height: 140px; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }

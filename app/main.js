@@ -57,7 +57,7 @@ addEventListener('abschluss', e => { const d = e.detail; show('business'); toast
 const undo = [];
 const acts = {
   toggle: () => show(screen === 'business' ? 'privat' : 'business'),
-  close: d => Sh.openClose(d), deal: d => Sh.openDeal(d.id), finance: Sh.openFinance, status: Sh.openStatus, dismiss: Sh.closeSheet,
+  goals: Sh.openGoals, close: d => Sh.openClose(d), deal: d => Sh.openDeal(d.id), finance: Sh.openFinance, status: Sh.openStatus, dismiss: Sh.closeSheet,
   drop: (d, el) => Sh.dropDeal(el),
   count: (d, el) => {
     const { left, top, width } = el.getBoundingClientRect();
@@ -84,6 +84,8 @@ document.addEventListener('submit', async e => {
   const f = e.target; e.preventDefault();
   if (f.dataset.form === 'close') Sh.submitClose(f);
   if (f.dataset.form === 'deal') Sh.submitDeal(f);
+  if (f.dataset.form === 'goals') Sh.submitGoals(f);
+  if (f.dataset.form === 'calendar') Sh.submitCalendar(f, load);
   if (f.dataset.form === 'birth') D.setBirth(f.birth.value).then(P.life).catch(x => toast(x.message));
   if (f.dataset.form === 'todo') {
     const task = f.task.value.trim(); if (!task) return;
@@ -97,7 +99,7 @@ addEventListener('pointerdown', () => { lastTouch = Date.now(); document.body.cl
 let pin = '', pinMsg = '', pinBusy = false;
 function login() { if ($('#login').hidden) { pin = ''; pinMsg = ''; $('#login').hidden = false; drawPin(); } }
 function drawPin() {
-  $('#login').innerHTML = html`<div class="lock"><h1>PIN eingeben</h1><p>Sie steht in Notion auf der Pipeline-Seite in „Cockpit Einstellungen“. Dieses Gerät bleibt danach angemeldet.</p>
+  $('#login').innerHTML = html`<div class="lock"><h1>PIN eingeben</h1><p>Sie steht in Notion im Workspace „Notion von Simon Raphael“, auf der Pipeline-Seite in „Cockpit Einstellungen“. Dieses Gerät bleibt danach angemeldet.</p>
 <div class="dots" role="img" aria-label="${pin.length} von 8 Ziffern">${Array.from({ length: 8 }, (_, i) => html`<i class="${i < pin.length ? 'on' : ''}"></i>`)}</div><p class="err" role="alert">${pinMsg}</p>
 <div class="pad">${['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', 'x'].map(k => k ? html`<button data-act="pin" data-v="${k}" ${pinBusy ? 'disabled' : ''} aria-label="${k === 'x' ? 'Ziffer löschen' : k}">${k === 'x' ? icon('back', 26) : k}</button>` : html`<span></span>`)}</div></div>`;
 }

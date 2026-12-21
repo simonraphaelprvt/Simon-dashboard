@@ -120,6 +120,39 @@ async function setVault(name, value) {
   rows[name] = { id, value };
 }
 
+// Ziele und Kalender-Link aus dem Dashboard. Leere Felder leeren den Eintrag.
+const WHOLE = { year: ['Zieljahr', 2020, 2100], goal: ['Umsatzziel', 0, 1e8], floor: ['Untergrenze', 0, 1e8], stretch: ['Stretch-Ziel', 0, 1e8], retainerPrice: ['Retainer-Preis', 0, 1e7], projectPrice: ['Projektpreis', 0, 1e7], dialsPerWeek: ['Wählversuche pro Woche', 0, 10000], dialsPerQuali: ['Wählversuche pro Quali-Call', 0, 10000] };
+async function patchSettings(input) {
+  const bad = msg => { throw Object.assign(new Error(msg), { status: 400 }); };
+  const out = {};
+  const number = (name, v, min, max, whole = true) => {
+    if (v === null || v === '') return '';
+    const n = Number(v);
+    if (!Number.isFinite(n) || n < min || n > max || (whole && !Number.isInteger(n))) bad(`${name}: ungültige Zahl`);
+    return String(n).replace('.', ',');
+  };
+  for (const [k, [name, min, max]] of Object.entries(WHOLE)) if (k in input) out[name] = number(name, input[k], min, max);
+  if ('qualisPerDeal' in input) out['Quali-Calls pro Abschluss'] = number('Quali-Calls pro Abschluss', input.qualisPerDeal, 0, 1000, false);
+  if ('marks' in input) {
+    const m = [].concat(input.marks || []);
+    if (m.length && m.length !== 4) bad('Zwischenziele: alle vier Quartale ausfüllen');
+    out.Zwischenziele = m.map(v => number('Zwischenziele', v, 1, 1e8) || bad('Zwischenziele: alle vier Quartale ausfüllen')).join('; ');
+  }
+  if ('retainerPlan' in input) {
+    const m = [].concat(input.retainerPlan || []);
+    if (m.length > 6 || m.some(v => !/^\d{4}-(0[1-9]|1[0-2])$/.test(v))) bad('Retainer-Plan: ungültiger Monat');
+    out['Retainer-Plan'] = m.sort().join('; ');
+  }
+  if ('calendarLink' in input) {
+    const link = String(input.calendarLink || '').trim().replace(/^webcal:/, 'https:');
+    if (link && (link.length > 600 || !/^https:\/\/calendar\.google\.com\/calendar\/ical\/\S+\.ics$/.test(link))) bad('Das ist nicht die Privatadresse im iCal-Format. Sie beginnt mit https://calendar.google.com/calendar/ical/ und endet auf .ics.');
+    out['Kalender-Link'] = link;
+  }
+  const rows = await vault({ fresh: true });
+  for (const [name, value] of Object.entries(out)) if (rows[name]?.value !== value) rows[name] = { id: await writeVault(rows[name]?.id, name, value), value };
+  return settings();
+}
+
 const num = (rows, name, fallback) => {
   const raw = (rows[name]?.value || '').replace(/[^\d.,-]/g, '');
   if (!raw) return fallback;
@@ -311,6 +344,6 @@ async function patchPrivateNow({ habits, italian, birth, onlyMissing }) {
 }
 
 module.exports = {
-  databases, vault, settings, listDeals, createDeal, updateDeal, archiveDeal, listDays, addToDay,
+  databases, vault, settings, patchSettings, listDeals, createDeal, updateDeal, archiveDeal, listDays, addToDay,
   readPrivate, patchPrivate, pack, unpack, assertIn, PHASES, KINDS,
 };

@@ -171,6 +171,9 @@ export async function migrate() {
   return Object.values(habits).reduce((n, d) => n + Object.keys(d).length, 0) + Object.keys(italian || {}).length;
 }
 
+// ── Ziele und Kalender-Link ──────────────────────────────────
+export async function saveSettings(patch) { S.settings = (await api('state', 'POST', { settings: patch })).settings; changed('settings'); }
+
 // ── Deals ────────────────────────────────────────────────────
 export async function saveDeal(id, patch) {
   const { deal } = await api('deals', id ? 'PATCH' : 'POST', id ? { id, ...patch } : patch);

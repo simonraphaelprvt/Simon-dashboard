@@ -1,7 +1,7 @@
 // Eingabeblätter: Abschluss, Deal, Finanzen, Verbindungen
 import { $, html, raw, today, toDate, MONTHS, MONTHS_LONG, euro, kilo, iso } from './util.js';
 import { icon } from './draw.js';
-import { S, status, openDeals, saveDeal, removeDeal, dealMonths, monthKey, cashIn, signedIn, won, volume } from './data.js';
+import { S, status, openDeals, saveDeal, removeDeal, saveSettings, dealMonths, monthKey, cashIn, signedIn, won, volume } from './data.js';
 import { unrollNext } from './business.js';
 
 const dlg = $('#sheet');
@@ -136,7 +136,7 @@ export function openFinance() {
   const closed = won().filter(d => d.closedAt?.startsWith(String(yr))).sort((a, b) => b.closedAt.localeCompare(a.closedAt));
   const open_ = F.open.reduce((s, i) => s + i.balance, 0);
   open('fin', html`<div class="fi"><h2>Geldeingang</h2><button type="button" class="round x" data-act="dismiss" aria-label="Schließen">${icon('close')}</button>
-<p class="lead"><b>${euro(cashIn(yr))}</b> sind ${yr} eingegangen. ${F.daysToPay != null ? `Kunden zahlen im Schnitt nach ${F.daysToPay} Tagen.` : ''}</p>
+<p class="lead"><b>${euro(cashIn(yr))}</b> sind ${yr} eingegangen. ${F.daysToPay != null ? `Kunden zahlen im Schnitt nach ${F.daysToPay} Tagen.` : ''}<button type="button" class="link" data-act="goals">Ziele ändern</button></p>
 <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Eingegangen und berechnet, letzte 12 Monate">${v.map((x, i) => html`${raw(`<rect x="${i * bw + 8}" y="${y(x.b)}" width="${bw - 24}" height="${H - 24 - y(x.b)}" rx="4" fill="#D1D1D6"/><rect x="${i * bw + 14}" y="${y(x.c)}" width="${bw - 24}" height="${H - 24 - y(x.c)}" rx="4" fill="#34C759"/>`)}${x.c ? html`<text x="${i * bw + bw / 2}" y="${y(x.c) - 6}" text-anchor="middle">${kilo(x.c)}</text>` : ''}<text class="ax" x="${i * bw + bw / 2}" y="${H - 6}" text-anchor="middle">${MONTHS[x.m.getMonth()]}</text>`)}<path d="M0 ${H - 24}H${W}" stroke="#D1D1D6"/></svg>
 <p class="key"><i class="k1"></i>eingegangen <i class="k2"></i>in Rechnung gestellt</p>
 <div class="cols"><div><h3>Offene Rechnungen${open_ ? `: ${euro(open_)}` : ''}</h3>${F.open.length ? F.open.map(i => html`<p class="row"><span>${i.customer}</span><b class="${i.late ? 'late' : ''}">${euro(i.balance)}${i.due ? ` bis ${toDate(i.due).getDate()}. ${MONTHS[toDate(i.due).getMonth()]}` : ''}</b></p>`) : html`<p class="empty">Alles bezahlt.</p>`}</div>
@@ -144,15 +144,45 @@ export function openFinance() {
 <div><h3>Kunden ${yr}</h3>${top.map(([n, a]) => html`<p class="row share" style="--p:${(a / top[0][1] * 100).toFixed(0)}%"><span>${n}</span><b>${euro(a)}</b></p>`)}</div></div></div>`);
 }
 
+// ── Ziele ────────────────────────────────────────────────────
+export function openGoals() {
+  const s = S.settings;
+  if (!s) return toast('Ziele werden noch geladen');
+  const f = (label, name, v, ph = '') => html`<div class="f"><label for="g-${name}">${label}</label><input id="g-${name}" name="${name}" inputmode="decimal" value="${v ? Number(v).toLocaleString('de-DE', { useGrouping: name !== 'year' }) : ''}" placeholder="${ph}" maxlength="12"></div>`;
+  open('edit', html`<form class="ed goals" data-form="goals" autocomplete="off">
+<h2>Ziele</h2><button type="button" class="round x" data-act="dismiss" aria-label="Schließen">${icon('close')}</button>
+${f('Jahr', 'year', s.year)}${f('Umsatzziel in Euro', 'goal', s.goal)}${f('Untergrenze', 'floor', s.floor)}${f('Stretch-Ziel', 'stretch', s.stretch)}
+${[0, 1, 2, 3].map(i => f(`Stand Ende Q${i + 1}`, `q${i + 1}`, s.goal ? s.marks[i] : ''))}
+${[0, 1, 2].map(i => html`<div class="f"><label for="g-r${i}">Start Retainer ${i + 1}</label><input id="g-r${i}" name="r${i}" type="month" value="${s.retainerPlan[i] || ''}" placeholder="JJJJ-MM"></div>`)}${f('Retainer pro Monat', 'retainerPrice', s.retainerPrice)}
+${f('Projektpreis', 'projectPrice', s.projectPrice)}${f('Wählversuche pro Woche', 'dialsPerWeek', s.dialsPerWeek)}${f('Versuche pro Quali-Call', 'dialsPerQuali', s.dialsPerQuali)}${f('Quali-Calls pro Abschluss', 'qualisPerDeal', s.qualisPerDeal)}
+<div class="foot"><p class="err" role="alert"></p><button class="solid">Speichern</button></div></form>`);
+}
+export async function submitGoals(form) {
+  const v = Object.fromEntries(new FormData(form)), btn = form.querySelector('.solid'), err = form.querySelector('.err');
+  const patch = Object.fromEntries(['year', 'goal', 'floor', 'stretch', 'retainerPrice', 'projectPrice', 'dialsPerWeek', 'dialsPerQuali', 'qualisPerDeal'].map(k => [k, number(v[k])]));
+  const q = [1, 2, 3, 4].map(i => number(v[`q${i}`]));
+  patch.marks = q.some(Boolean) ? q : [];
+  patch.retainerPlan = [v.r0, v.r1, v.r2].filter(Boolean).concat(S.settings.retainerPlan.slice(3));
+  if (!patch.year) { err.textContent = 'Das Jahr fehlt.'; return; }
+  btn.disabled = true; err.textContent = '';
+  try { await saveSettings(patch); dlg.close(); toast('Ziele gespeichert'); } catch (e) { btn.disabled = false; err.textContent = `Nicht gespeichert: ${e.message}`; }
+}
+export async function submitCalendar(form, reload) {
+  const btn = form.querySelector('.solid'), err = form.parentElement.querySelector('.err');
+  btn.disabled = true; err.textContent = '';
+  try { await saveSettings({ calendarLink: form.link.value }); await reload(); openStatus(); } catch (e) { btn.disabled = false; err.textContent = e.message; }
+}
+
 // ── Verbindungen ─────────────────────────────────────────────
 export function openStatus() {
   const E = status.errors;
   const row = (name, ok, text) => html`<li class="${ok ? 'ok' : 'no'}">${icon(ok ? 'check' : 'link', 22)}<div><b>${name}</b><p>${text}</p></div></li>`;
-  const crm = S.crm?.linked ? `${S.crm.total} Firmen, ${S.crm.due} nächste Schritte fällig.` : 'In Notion die Datenbank „LinkedIn CRM“ öffnen, oben rechts auf die drei Punkte, dann Verbindungen und „Simons Dashboard“ auswählen.';
+  const calForm = html`Google Kalender am Computer öffnen, Einstellungen, deinen Kalender wählen und die „Privatadresse im iCal-Format“ kopieren.<form class="cal" data-form="calendar"><input name="link" type="password" aria-label="Privatadresse im iCal-Format" placeholder="Privatadresse hier einfügen" autocomplete="off" required><button class="solid">Verbinden</button></form><span class="err" role="alert"></span>`;
+  const crm = S.crm?.linked ? `${S.crm.total} Firmen, ${S.crm.due} nächste Schritte fällig.` : 'Nicht verbunden. Die Datenbank liegt in einem anderen Notion-Workspace als das Dashboard.';
   open('stat', html`<div class="st"><h2>Verbindungen</h2><button type="button" class="round x" data-act="dismiss" aria-label="Schließen">${icon('close')}</button><ul>
 ${row('Notion', !E.state && !E.save, E.save || E.state || 'Deals, Calls und Gewohnheiten werden gespeichert.')}
 ${row('Zoho Invoice', !E.finance && S.finance, E.finance || 'Zahlungen und Rechnungen, alle paar Minuten frisch.')}
-${row('Google Kalender', S.calendar?.linked, S.calendar?.linked ? 'Termine werden angezeigt.' : E.calendar || 'Google Kalender am Computer öffnen, Einstellungen, deinen Kalender wählen, „Privatadresse im iCal-Format“ kopieren und in Notion unter „Cockpit Einstellungen“ bei „Kalender-Link“ einfügen.')}
+${row('Google Kalender', S.calendar?.linked, S.calendar?.linked ? 'Termine werden angezeigt.' : html`${E.calendar ? `${E.calendar} ` : ''}${calForm}`)}
 ${row('LinkedIn CRM', S.crm?.linked, E.crm || crm)}</ul></div>`);
 }
 export { MONTHS_LONG };

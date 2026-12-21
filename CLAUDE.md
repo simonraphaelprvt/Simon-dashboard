@@ -31,6 +31,9 @@ Ausnahme: `POST /api/todos` geht auch mit Header `x-api-key`. **Siri-Kurzbefehle
 - `Cockpit Einstellungen`: PIN, Ziele, Kalender-Link. `Privat` ist ein gepacktes Feld, nicht von Hand ändern.
 - `Dashboard Todos`.
 
+Ziele und Kalender-Link lassen sich auch im Dashboard eintragen (Umsatzleiste → Ziele ändern, Verbindungen → Google Kalender).
+Das Dashboard hängt am älteren Workspace „Notion von Simon Raphael“. Pipeline und LinkedIn CRM liegen im neueren „Workspace von Simon Raphael“, dort hat die Integration keinen Zugriff.
+
 Vorschau-Deployments nutzen eigene Datenbanken mit dem Zusatz „(Vorschau)“.
 
 Env in Vercel: `NOTION_TOKEN`, `ZOHO_CLIENT_ID`, `ZOHO_CLIENT_SECRET`; empfohlen `ZOHO_REFRESH_TOKEN`, `GOOGLE_TTS_KEY`, `TODO_API_KEY` (haben noch alte Werte als Fallback im Code, die ersetzt werden sollten).

@@ -112,7 +112,8 @@ export function ruler() {
   const el = $('#ruler');
   if (!S.settings) { el.innerHTML = '<div class="skeleton"><i></i></div>'; return; }
   const { goal, floor, stretch, year: y } = S.settings;
-  if (!goal) { el.innerHTML = html`<p class="hint still">Trag dein Umsatzziel in Notion unter „Cockpit Einstellungen“ ein, dann erscheint hier dein Stand.</p>`; return; }
+  if (!goal) { el.innerHTML = html`<p class="hint still"><b>Umsatzziel festlegen</b> Danach siehst du hier, wie weit du bist.</p>`; el.dataset.act = 'goals'; return; }
+  el.dataset.act = 'finance';
   const got = cashIn(y), sign = signedIn(y), end = Math.max(stretch, goal * 1.1, got, sign);
   const pc = v => (v / end * 100).toFixed(2), should = planToday();
   const step = end > 160000 ? 20000 : end > 40000 ? 10000 : 5000;
