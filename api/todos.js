@@ -4,8 +4,12 @@
 // Speicherung: Notion-Datenbank "Dashboard Todos" unter der Pipeline-Seite.
 // Die DB wird beim ersten Aufruf automatisch angelegt (kein manuelles Setup).
 //
-// GET  /api/todos               → Liste aller Todos (offen, ohne Key, für UI + Test)
-// POST /api/todos {"task":"…"}  → neuer Todo (geschützt per Header x-api-key)
+// GET   /api/todos                → Liste (nur angemeldet)
+// POST  /api/todos {"task":"…"}   → neues Todo (angemeldet oder Header x-api-key, für Siri/Kurzbefehle)
+// PATCH /api/todos {id, status}   → offen/erledigt umschalten (nur angemeldet)
+
+const { signedIn } = require('./_lib/auth');
+const { assertIn } = require('./_lib/store');
 
 const NOTION_TOKEN  = process.env.NOTION_TOKEN;
 const NOTION_VER    = '2022-06-28';
@@ -18,10 +22,6 @@ const DB_TITLE       = 'Dashboard Todos';
 // fest im Code (wie ZOHO-Token), damit es sofort nach dem Deploy funktioniert.
 const API_KEY = process.env.TODO_API_KEY || 'dsh_8f64c0cd0acdc8245c52422646b91029c5c8b4ef1f2644c9';
 
-// UI-Key (nur zum Umschalten offen/erledigt aus dem Dashboard). Bewusst getrennt
-// vom Schreib-Key: liegt im Frontend, kann also keine neuen Todos anlegen.
-const UI_KEY = process.env.TODO_UI_KEY || 'dshui_6eed2b413f983489868084853c9847ef';
-
 // Lokales Datum (Europe/Berlin) als YYYY-MM-DD — für den Mitternachts-Cleanup.
 function berlinDate(d) {
   return new Date(d).toLocaleDateString('en-CA', { timeZone: 'Europe/Berlin' });
@@ -31,7 +31,7 @@ function berlinDate(d) {
 let _cachedDbId = process.env.NOTION_TODOS_DB_ID || null;
 
 function notion(path, { method = 'GET', body } = {}) {
-  return fetch(`https://api.notion.com/v1/${path}`, {
+  return fetch(`${process.env.NOTION_API_BASE || 'https://api.notion.com/v1'}/${path}`, {
     method,
     headers: {
       Authorization:    `Bearer ${NOTION_TOKEN}`,
@@ -90,8 +90,8 @@ function mapPage(p) {
 
 module.exports = async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PATCH, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, x-api-key, x-ui-key');
+  res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, x-api-key');
 
   if (req.method === 'OPTIONS') return res.status(200).end();
 
@@ -100,9 +100,11 @@ module.exports = async function handler(req, res) {
   }
 
   try {
+    const session = await signedIn(req);
+    if (!session && req.method !== 'POST') return res.status(401).json({ error: 'Bitte anmelden' });
     const dbId = await ensureDb();
 
-    // ── GET: Todos auflisten + Mitternachts-Cleanup (kein Key, auch für UI) ──
+    // ── GET: Todos auflisten + Mitternachts-Cleanup ──
     if (req.method === 'GET') {
       const qRes = await notion(`databases/${dbId}/query`, {
         method: 'POST',
@@ -129,13 +131,8 @@ module.exports = async function handler(req, res) {
       return res.status(200).json({ ok: true, count: todos.length, cleaned: stale.length, todos });
     }
 
-    // ── PATCH: Status umschalten offen ⇄ erledigt (UI-Key) ──
+    // ── PATCH: Status umschalten offen ⇄ erledigt ──
     if (req.method === 'PATCH') {
-      const key = req.headers['x-ui-key'];
-      if (!key || key !== UI_KEY) {
-        return res.status(401).json({ error: 'Ungültiger oder fehlender UI-Key (Header x-ui-key)' });
-      }
-
       let body = req.body;
       if (typeof body === 'string') { try { body = JSON.parse(body); } catch { body = {}; } }
       body = body || {};
@@ -147,6 +144,7 @@ module.exports = async function handler(req, res) {
         return res.status(400).json({ error: 'Feld "status" muss "offen" oder "erledigt" sein' });
       }
 
+      await assertIn(id, dbId);
       const upd = await notion(`pages/${id}`, {
         method: 'PATCH',
         body: { properties: { Status: { select: { name: status } } } },
@@ -160,7 +158,7 @@ module.exports = async function handler(req, res) {
     // ── POST: neuen Todo anlegen (geschützt) ──
     if (req.method === 'POST') {
       const key = req.headers['x-api-key'];
-      if (!key || key !== API_KEY) {
+      if (!session && (!key || key !== API_KEY)) {
         return res.status(401).json({ error: 'Ungültiger oder fehlender API-Key (Header x-api-key)' });
       }
 
@@ -169,7 +167,7 @@ module.exports = async function handler(req, res) {
       if (typeof body === 'string') { try { body = JSON.parse(body); } catch { body = {}; } }
       body = body || {};
 
-      const task = String(body.task ?? body.text ?? '').trim();
+      const task = String(body.task ?? body.text ?? '').trim().slice(0, 300);
       if (!task) {
         return res.status(400).json({ error: 'Feld "task" fehlt oder ist leer' });
       }
@@ -194,6 +192,6 @@ module.exports = async function handler(req, res) {
 
   } catch (err) {
     console.error('[todos]', err.message);
-    return res.status(500).json({ error: 'Serverfehler', message: err.message });
+    return res.status(err.status || 500).json({ error: err.message });
   }
 };
