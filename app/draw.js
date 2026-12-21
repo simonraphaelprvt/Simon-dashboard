@@ -39,12 +39,11 @@ export const eventIcon = title => (RULES.find(([re]) => re.test(title)) || [0, '
 export const cleanTitle = t => t.replace(/[\p{Extended_Pictographic}\u{FE0F}\u{200D}\u{1F3FB}-\u{1F3FF}]/gu, '').replace(/\s+/g, ' ').trim() || t;
 
 // Aktivitätsringe: [{ value, goal, from, to }], außen beginnend
-let ringId = 0;
 export function rings(list, size, label, width = 15) {
-  const c = size / 2, id = `r${++ringId}`;
+  const c = size / 2;
   return html`<svg class="rings" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" role="img" aria-label="${label}">${list.map((r, i) => {
-    const rad = c - width / 2 - i * (width + 3), len = 2 * Math.PI * rad, p = Math.min(1, r.goal ? r.value / r.goal : 0);
-    return raw(`<defs><linearGradient id="${id}${i}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${r.from}"/><stop offset="1" stop-color="${r.to}"/></linearGradient></defs><circle cx="${c}" cy="${c}" r="${rad}" fill="none" stroke="${r.to}" stroke-opacity=".16" stroke-width="${width}"/>${p > 0 ? `<circle class="arc" cx="${c}" cy="${c}" r="${rad}" fill="none" stroke="url(#${id}${i})" stroke-width="${width}" stroke-linecap="round" stroke-dasharray="${(len * p).toFixed(1)} ${len.toFixed(1)}" transform="rotate(-90 ${c} ${c})"/>` : ''}`);
+    const rad = c - width / 2 - i * (width + 3), len = 2 * Math.PI * rad, p = Math.min(1, r.goal ? r.value / r.goal : 0), id = `g${r.to.slice(1)}`;
+    return raw(`<defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${r.from}"/><stop offset="1" stop-color="${r.to}"/></linearGradient></defs><circle cx="${c}" cy="${c}" r="${rad}" fill="none" stroke="${r.to}" stroke-opacity=".16" stroke-width="${width}"/><circle class="arc" cx="${c}" cy="${c}" r="${rad}" fill="none" stroke="url(#${id})" stroke-width="${width}" stroke-linecap="round" stroke-dasharray="${len.toFixed(1)}" style="--len:${len.toFixed(1)};stroke-dashoffset:${(len * (1 - p)).toFixed(1)};opacity:${p ? 1 : 0}" transform="rotate(-90 ${c} ${c})"/>`);
   })}</svg>`;
 }
 

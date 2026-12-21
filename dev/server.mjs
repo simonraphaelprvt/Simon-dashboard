@@ -97,7 +97,7 @@ const fixtures = {
     const y = now.getFullYear();
     return { cash, billed, customers: { [`${y}|Beispiel Studio`]: 2600, [`${y}|Hagedorn Anlagenbau`]: 1040, [`${y}|Nordlicht Pumpen`]: 540 }, open: [{ number: 'R-14', customer: 'Nordlicht Pumpen', balance: 1190, due: iso(shift(6)), late: false }], daysToPay: 11 };
   },
-  calendar: () => process.env.DEV_EMPTY ? { linked: false, events: [] } : { linked: true, events: require('../api/_lib/ics.js').eventsBetween(ics(), Date.now() - 86400_000, Date.now() + 45 * 86400_000) },
+  calendar: () => process.env.DEV_EMPTY ? { linked: false, events: [] } : { linked: true, events: require('../api/_lib/ics.js').eventsBetween(ics(), Date.now() - 100 * 86400_000, Date.now() + 400 * 86400_000) },
   crm: () => process.env.DEV_EMPTY ? { linked: false } : { linked: true, total: 120, due: 7, stages: { 'Zu recherchieren': 18, 'Anfrage gesendet': 70, Vernetzt: 14, 'Nachricht gesendet': 12, Angerufen: 4, 'Quali-Call gesetzt': 2 } },
   speak: () => { throw Object.assign(new Error('lokal keine Sprachausgabe'), { status: 502 }); },
 };

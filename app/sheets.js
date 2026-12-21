@@ -2,14 +2,32 @@
 import { $, html, raw, today, toDate, MONTHS, MONTHS_LONG, euro, kilo, iso } from './util.js';
 import { icon } from './draw.js';
 import { S, status, openDeals, saveDeal, removeDeal, saveSettings, dealMonths, monthKey, cashIn, signedIn, won, volume } from './data.js';
-import { unrollNext } from './business.js';
+import { morph, num } from './motion.js';
+import { calendarView, calReset } from './privat.js';
 
 const dlg = $('#sheet');
 export const sheetOpen = () => dlg.open;
 let toast = () => {}; export const setToast = f => { toast = f; };
-function open(cls, content) { dlg.className = cls; dlg.innerHTML = content; if (!dlg.open) dlg.showModal(); }
-export const closeSheet = () => dlg.close();
-dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
+// Das Blatt wächst aus der Stelle heraus, die man angetippt hat, und geht dorthin zurück
+let tap = null, closing = 0;
+addEventListener('pointerdown', e => { if (!dlg.open) tap = [e.clientX, e.clientY]; }, true);
+dlg.tabIndex = -1; dlg.setAttribute('autofocus', '');
+function open(cls, content) {
+  clearTimeout(closing); closing = 0;
+  dlg.className = dlg.open ? `${cls} in` : cls; dlg.innerHTML = content;
+  if (!dlg.open) dlg.showModal();
+  dlg.style.transformOrigin = tap ? `${tap[0] - dlg.offsetLeft}px ${tap[1] - dlg.offsetTop}px` : '';
+  void dlg.offsetWidth; dlg.classList.add('in');
+}
+export function closeSheet() {
+  if (!dlg.open || closing) return;
+  dlg.classList.remove('in');
+  closing = setTimeout(() => { closing = 0; dlg.close(); dlg.innerHTML = ''; }, 280);
+}
+dlg.addEventListener('click', e => { if (e.target === dlg) closeSheet(); });
+dlg.addEventListener('cancel', e => { e.preventDefault(); closeSheet(); });
+
+export function openCalendar() { calReset(); open('month', html`<button type="button" class="round x" data-act="dismiss" aria-label="Schließen">${icon('close')}</button><div class="calsheet">${calendarView()}</div>`); }
 
 // ── Abschluss eintragen ──────────────────────────────────────
 let C = null;
@@ -32,14 +50,11 @@ function drawClose() {
   const y = S.settings?.year || new Date().getFullYear(), amount = Number(C.digits) || 0, ret = C.kind === 'Retainer';
   const counts = Object.entries(dealMonths({ kind: C.kind, amount, start: `${C.start}-01`, months: C.months }, y)).filter(([k]) => k.startsWith(`${y}-`)).reduce((s, [, v]) => s + v, 0);
   const goal = S.settings?.goal || 0, before = signedIn(y);
-  const strip = dlg.querySelector('.months')?.scrollLeft;
-  const typing = document.activeElement?.name === 'firm';
   const picks = openDeals();
   const chips = ret ? [1500, 2000, 2500, 3000] : [1800, 2400, 3000, 4000];
-  open('close', html`
-<form class="cl" data-form="close" autocomplete="off">
+  const view = html`<form class="cl" data-form="close" autocomplete="off">
 <h2>Neuer Abschluss</h2>
-<div class="amount ${ret ? 'blue' : 'orange'}"><p class="${amount ? '' : 'zero'}"><b>${amount ? amount.toLocaleString('de-DE') : '0'}</b> €${ret ? html`<span>pro Monat</span>` : ''}</p></div>
+<div class="amount ${ret ? 'blue' : 'orange'}"><p class="${amount ? '' : 'zero'}"><b>${num(amount ? amount.toLocaleString('de-DE') : '0')}</b> €${ret ? html`<span>pro Monat</span>` : ''}</p></div>
 <button type="button" class="round x" data-act="dismiss" aria-label="Schließen">${icon('close')}</button>
 <div class="left">
 <label for="firm">Firma</label>
@@ -56,9 +71,8 @@ ${ret ? html`<span class="lab">Laufzeit</span><div class="chips">${[3, 6, 9, 12]
 </div>
 <div class="foot"><p class="${C.error ? 'err' : ''}" role="${C.error ? 'alert' : 'note'}">${C.error || (amount ? (counts ? html`Zählt <b>${euro(counts)}</b> auf ${y}${goal ? `: ${Math.round((before + counts) / goal * 100)} % vom Ziel` : ''}.` : `Zählt nicht auf ${y}, die Umsetzung liegt davor.`) : 'Betrag netto eingeben.')}</p>
 <button class="solid" ${C.saving ? 'disabled' : ''}>${C.saving ? 'Wird gespeichert' : 'Abschluss speichern'}</button></div>
-</form>`);
-  if (strip != null) dlg.querySelector('.months').scrollLeft = strip;
-  if (typing) { const f = dlg.querySelector('[name=firm]'); f.focus(); f.setSelectionRange(f.value.length, f.value.length); }
+</form>`;
+  if (dlg.open && !closing && dlg.classList.contains('close')) morph(dlg, view); else open('close', view);
 }
 export const closeActions = {
   pick: ({ id }) => { const d = S.deals.find(x => x.id === id); Object.assign(C, { id, name: d.name, kind: d.kind, digits: d.amount ? String(Math.round(d.amount)) : C.digits, months: d.months || C.months }); },
@@ -82,7 +96,7 @@ export async function submitClose(form) {
     const old = S.deals.find(d => d.id === C.id);
     const start = old?.start?.startsWith(C.start) ? old.start : C.start === today().slice(0, 7) ? today() : `${C.start}-01`;
     const deal = await saveDeal(C.id, { name: C.name.trim(), kind: C.kind, phase: 'Gewonnen', amount, start, months: C.kind === 'Retainer' ? C.months : null, closedAt: today() });
-    dlg.close(); unrollNext(deal.id);
+    closeSheet();
     window.dispatchEvent(new CustomEvent('abschluss', { detail: deal }));
   } catch (e) { C.saving = false; C.error = `Nicht gespeichert: ${e.message}. Deine Eingaben sind noch da.`; drawClose(); }
 }
@@ -116,12 +130,12 @@ export async function submitDeal(form) {
   const patch = { name: f.name, phase: f.phase, kind: f.kind, amount: number(f.amount), next: f.next, due, start: f.start || null, months: number(f.months) };
   if (f.phase === 'Gewonnen' && !old?.closedAt) patch.closedAt = today();
   if (f.phase !== 'Gewonnen' && old?.closedAt) patch.closedAt = null;
-  try { await saveDeal(id, patch); dlg.close(); toast('Gespeichert'); } catch (e) { btn.disabled = false; err.textContent = `Nicht gespeichert: ${e.message}`; }
+  try { await saveDeal(id, patch); closeSheet(); toast('Gespeichert'); } catch (e) { btn.disabled = false; err.textContent = `Nicht gespeichert: ${e.message}`; }
 }
 export async function dropDeal(btn) {
   if (!armed) { armed = true; btn.classList.add('armed'); btn.querySelector('span').textContent = 'Wirklich löschen?'; return; }
   btn.disabled = true;
-  try { await removeDeal(btn.dataset.id); dlg.close(); toast('In den Notion-Papierkorb gelegt'); } catch (e) { dlg.querySelector('.err').textContent = e.message; btn.disabled = false; }
+  try { await removeDeal(btn.dataset.id); closeSheet(); toast('In den Notion-Papierkorb gelegt'); } catch (e) { dlg.querySelector('.err').textContent = e.message; btn.disabled = false; }
 }
 
 // ── Finanzen ─────────────────────────────────────────────────
@@ -136,7 +150,7 @@ export function openFinance() {
   const closed = won().filter(d => d.closedAt?.startsWith(String(yr))).sort((a, b) => b.closedAt.localeCompare(a.closedAt));
   const open_ = F.open.reduce((s, i) => s + i.balance, 0);
   open('fin', html`<div class="fi"><h2>Geldeingang</h2><button type="button" class="round x" data-act="dismiss" aria-label="Schließen">${icon('close')}</button>
-<p class="lead"><b>${euro(cashIn(yr))}</b> sind ${yr} eingegangen. ${F.daysToPay != null ? `Kunden zahlen im Schnitt nach ${F.daysToPay} Tagen.` : ''}<button type="button" class="link" data-act="goals">Ziele ändern</button></p>
+<p class="lead"><b>${euro(cashIn(yr))}</b> sind ${yr} eingegangen. ${F.daysToPay != null ? `Kunden zahlen im Schnitt nach ${F.daysToPay} Tagen.` : ''}<button type="button" class="link" data-act="goals">Ziele ändern</button><button type="button" class="link" data-act="status">Verbindungen</button></p>
 <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Eingegangen und berechnet, letzte 12 Monate">${v.map((x, i) => html`${raw(`<rect x="${i * bw + 8}" y="${y(x.b)}" width="${bw - 24}" height="${H - 24 - y(x.b)}" rx="4" fill="#D1D1D6"/><rect x="${i * bw + 14}" y="${y(x.c)}" width="${bw - 24}" height="${H - 24 - y(x.c)}" rx="4" fill="#34C759"/>`)}${x.c ? html`<text x="${i * bw + bw / 2}" y="${y(x.c) - 6}" text-anchor="middle">${kilo(x.c)}</text>` : ''}<text class="ax" x="${i * bw + bw / 2}" y="${H - 6}" text-anchor="middle">${MONTHS[x.m.getMonth()]}</text>`)}<path d="M0 ${H - 24}H${W}" stroke="#D1D1D6"/></svg>
 <p class="key"><i class="k1"></i>eingegangen <i class="k2"></i>in Rechnung gestellt</p>
 <div class="cols"><div><h3>Offene Rechnungen${open_ ? `: ${euro(open_)}` : ''}</h3>${F.open.length ? F.open.map(i => html`<p class="row"><span>${i.customer}</span><b class="${i.late ? 'late' : ''}">${euro(i.balance)}${i.due ? ` bis ${toDate(i.due).getDate()}. ${MONTHS[toDate(i.due).getMonth()]}` : ''}</b></p>`) : html`<p class="empty">Alles bezahlt.</p>`}</div>
@@ -165,7 +179,7 @@ export async function submitGoals(form) {
   patch.retainerPlan = [v.r0, v.r1, v.r2].filter(Boolean).concat(S.settings.retainerPlan.slice(3));
   if (!patch.year) { err.textContent = 'Das Jahr fehlt.'; return; }
   btn.disabled = true; err.textContent = '';
-  try { await saveSettings(patch); dlg.close(); toast('Ziele gespeichert'); } catch (e) { btn.disabled = false; err.textContent = `Nicht gespeichert: ${e.message}`; }
+  try { await saveSettings(patch); closeSheet(); toast('Ziele gespeichert'); } catch (e) { btn.disabled = false; err.textContent = `Nicht gespeichert: ${e.message}`; }
 }
 export async function submitCalendar(form, reload) {
   const btn = form.querySelector('.solid'), err = form.parentElement.querySelector('.err');

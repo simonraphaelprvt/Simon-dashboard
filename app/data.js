@@ -222,7 +222,11 @@ export async function toggleTodo(id) {
 }
 
 // ── Termine: Kalender, sonst die Termine aus den Deals ───────
+const memo = { from: null, list: [] };
 export function agenda() {
-  if (S.calendar?.linked) return S.calendar.events.map(e => ({ title: e.title, start: toDate(e.start), end: toDate(e.end), allDay: e.allDay, location: e.location }));
+  if (S.calendar?.linked) {
+    if (memo.from !== S.calendar) { memo.from = S.calendar; memo.list = S.calendar.events.map(e => ({ title: e.title, start: toDate(e.start), end: toDate(e.end), allDay: e.allDay })); }
+    return memo.list;
+  }
   return S.deals.filter(d => d.due && d.phase !== 'Verloren').map(d => { const start = toDate(d.due); return { title: `${d.name}: ${d.next || 'Termin'}`, start, end: d.due.length === 10 ? addDays(start, 1) : new Date(+start + 3600000), allDay: d.due.length === 10, dealId: d.id }; }).sort((a, b) => a.start - b.start);
 }

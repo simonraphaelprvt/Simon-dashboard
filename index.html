@@ -20,12 +20,15 @@
   <div class="clock" id="clock"></div>
   <div class="next" id="next"></div>
   <button class="close-btn" data-act="close" id="closeBtn"></button>
+  <button class="brief" data-act="briefing" id="briefBtn" aria-label="Briefing abspielen"></button>
   <button class="kelvin" id="kelvin" data-act="toggle" role="switch" aria-checked="false" aria-label="Zwischen Business und Privat wechseln"></button>
   <div class="weather" id="weather"></div>
 </header>
 <main class="screen" id="business">
-  <section class="year" id="year" aria-label="Jahresplan"></section>
-  <button class="ruler" id="ruler" data-act="finance"></button>
+  <section class="plan" aria-label="Umsatz und Jahresplan">
+    <button class="ruler" id="ruler" data-act="finance"></button>
+    <div class="year" id="year"></div>
+  </section>
   <section class="calls" id="calls" aria-label="Calls"></section>
   <section class="deals" id="deals" aria-label="Offene Deals"></section>
   <section class="day" id="day" aria-label="Termine und Aufgaben"></section>
@@ -37,7 +40,7 @@
   <section class="week" id="week" aria-label="Kalender"></section>
 </main>
 <dialog id="sheet"></dialog>
-<div class="briefing" id="briefing" hidden></div>
+<div class="briefing" id="briefing"></div>
 <div class="login" id="login" hidden></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div class="night" aria-hidden="true"></div>

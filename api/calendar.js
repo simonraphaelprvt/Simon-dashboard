@@ -17,7 +17,7 @@ module.exports = route({
       return { linked: false, events: [], error: `Der Kalender-Link antwortet nicht (HTTP ${r.status}). Bitte in Notion prüfen.` };
     }
     const now = Date.now();
-    const data = { linked: true, events: eventsBetween(text, now - 86400_000, now + 45 * 86400_000).slice(0, 400) };
+    const data = { linked: true, events: eventsBetween(text, now - 100 * 86400_000, now + 400 * 86400_000).slice(0, 4000) };
     cache = { link, at: now, data };
     return data;
   },

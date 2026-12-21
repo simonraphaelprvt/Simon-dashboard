@@ -1,13 +1,14 @@
 // Gesprochenes Briefing: sechs Bilder mit Ton
 import { $, html, DAYS_LONG, MONTHS_LONG, clockTime, euro, toDate, dayDiff, relDay, today } from './util.js';
 import { icon, sky, skyName, rings, eventIcon, cleanTitle } from './draw.js';
+import { morph } from './motion.js';
 import { S, agenda, weekSum, openDeals, signedIn } from './data.js';
 import { habitList } from './privat.js';
 
 const el = $('#briefing');
 const SILENCE = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';
 let run = null;
-export const briefingOpen = () => !el.hidden;
+export const briefingOpen = () => el.classList.contains('on');
 
 function slides() {
   const now = new Date(), out = [], w = S.weather, st = S.settings;
@@ -44,12 +45,12 @@ export function startBriefing() {
   audio.play().catch(() => {}); // muss im Tipp passieren, sonst bleibt iOS stumm
   try { speechSynthesis.speak(new SpeechSynthesisUtterance('')); } catch { /* kein Sprachmodul */ }
   run = { list: slides(), i: 0, audio, timer: 0, token: 0, clips: {}, paused: false };
-  el.hidden = false; show();
+  el.innerHTML = ''; show(); el.classList.add('on');
 }
 export function stopBriefing() {
   if (!run) return;
   clearTimeout(run.timer); run.token++; run.audio.pause(); try { speechSynthesis.cancel(); } catch { /* egal */ }
-  run = null; el.hidden = true;
+  run = null; el.classList.remove('on');
 }
 export function briefingAct(a) {
   if (!run) return;
@@ -62,10 +63,10 @@ function go(n) { if (run.i + n >= run.list.length) return stopBriefing(); run.i 
 
 function draw() {
   const s = run.list[run.i];
-  el.innerHTML = html`<div class="bprog">${run.list.map((_, i) => html`<i class="${i < run.i ? 'past' : i === run.i ? 'cur' : ''}"></i>`)}</div>
+  morph(el, html`<div class="bprog">${run.list.map((_, i) => html`<i class="${i < run.i ? 'past' : i === run.i ? 'cur' : ''}"></i>`)}</div>
 <button class="round x" data-act="bstop" aria-label="Briefing beenden">${icon('close', 26)}</button>
-<div class="slide"><div class="art">${s.art}</div><div><h1>${s.title}</h1>${(s.lines || []).filter(Boolean).map(l => html`<p>${l}</p>`)}${s.list?.length ? html`<ul>${s.list.map(([i, t, r]) => html`<li>${icon(i, 26)}<b>${t}</b><span>${r}</span></li>`)}</ul>` : ''}</div></div>
-<div class="bnav"><button data-act="bnav" data-v="back" aria-label="Zurück" ${run.i ? '' : 'disabled'}>${icon('back', 28)}</button><button data-act="bnav" data-v="pause" aria-label="${run.paused ? 'Weiter abspielen' : 'Pause'}">${icon(run.paused ? 'play' : 'pause', 28)}</button><button data-act="bnav" data-v="next" aria-label="Weiter">${icon('next', 28)}</button></div>`;
+<div class="slide" data-key="s${run.i}"><div class="art">${s.art}</div><div><h1>${s.title}</h1>${(s.lines || []).filter(Boolean).map(l => html`<p>${l}</p>`)}${s.list?.length ? html`<ul>${s.list.map(([i, t, r]) => html`<li>${icon(i, 26)}<b>${t}</b><span>${r}</span></li>`)}</ul>` : ''}</div></div>
+<div class="bnav"><button data-act="bnav" data-v="back" aria-label="Zurück" ${run.i ? '' : 'disabled'}>${icon('back', 28)}</button><button data-act="bnav" data-v="pause" aria-label="${run.paused ? 'Weiter abspielen' : 'Pause'}">${icon(run.paused ? 'play' : 'pause', 28)}</button><button data-act="bnav" data-v="next" aria-label="Weiter">${icon('next', 28)}</button></div>`);
 }
 const clip = i => run.clips[i] ||= fetch('/api/speak', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: run.list[i].say }) }).then(r => (r.ok ? r.json() : Promise.reject(new Error('stumm')))).then(d => d.audio);
 async function show() {

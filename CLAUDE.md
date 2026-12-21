@@ -13,9 +13,10 @@ Ohne Build-Schritt und ohne Abhängigkeiten: ES-Module im Browser, CommonJS-Funk
 | `index.html` | Gerüst |
 | `app/main.js` | Kopfzeile, Bedienung, Anmeldung, automatischer Wechsel, Laufbetrieb |
 | `app/data.js` | Zustand, API, Warteschlange für Offline, Übernahme alter iPad-Daten |
-| `app/business.js` | Jahresplan, Umsatz, Calls, Deals, Heute |
-| `app/privat.js` | Gewohnheiten, Italienisch, Lebenswochen, Kalender |
+| `app/business.js` | Umsatz mit Jahresplan, Calls, Deals, Als Nächstes |
+| `app/privat.js` | Gewohnheiten, Italienisch, Lebenswochen, Monatskalender (12 Monate voraus, auch als Blatt auf Business) |
 | `app/sheets.js` | Abschluss, Deal, Geldeingang, Verbindungen |
+| `app/motion.js` | `morph()` gleicht das DOM ab, statt es zu ersetzen, damit Übergänge laufen; `num()` für Ziffernwechsel |
 | `app/briefing.js` | gesprochenes Briefing |
 | `app/draw.js`, `app/util.js` | Icons, Ringe, Wetter; sicheres HTML, Datum, Zahlen |
 | `api/_lib/store.js` | Notion-Speicher |
@@ -42,7 +43,9 @@ Env in Vercel: `NOTION_TOKEN`, `ZOHO_CLIENT_ID`, `ZOHO_CLIENT_SECRET`; empfohlen
 `node dev/server.mjs` startet http://localhost:4790 mit erfundenen Daten, PIN 12345678. `DEV_EMPTY=1` zeigt den leeren Zustand. `node dev/test-ics.cjs` prüft den Kalenderleser.
 
 ## Gestaltung
-Apple-Stil: Systemschrift, weiße Flächen, Systemfarben, Ringe und runde Balken. Kein Comic, keine Emojis als Icons, keine sinnlosen Anzeigen.
+Apple-Stil: Systemschrift, helle Karten auf weichem Farbverlauf, Glas nur für Bedienelemente, Systemfarben, Ringe und runde Balken. Kein Comic, keine Emojis als Icons, keine sinnlosen Anzeigen.
 Farben haben feste Bedeutung: Blau Retainer, Orange Projekt, Grün Geld, Pink Calls, Rot heute.
 **Der Schalter Business/Privat bleibt immer an derselben Stelle:** `top 20, right 184, 132 × 96`, auf beiden Seiten gleich, nichts darf ihn überlappen.
+Wenig auf dem Bildschirm: Details gehören in Blätter, nicht auf die Karten.
+Bewegung nur über die Federn `--smooth`, `--snappy`, `--bouncy` in `app/style.css` (Kurven wie in SwiftUI). Listen mit `data-key` versehen, sonst springt der Übergang.
 Nach jeder Änderung bei 1180 × 820 und 1180 × 750 ansehen.
